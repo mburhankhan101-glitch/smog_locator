@@ -23,27 +23,27 @@ season,district,smoke,series,how,days,spearman_r,p_value
 2025,Sheikhupura,co,burned_cropland_ha,plain,70,0.3538,0.0027
 2025,Sheikhupura,co,burned_cropland_ha,against the trend,70,0.1438,0.2349
 2025,Sheikhupura,co,burned_cropland_ha,smoke next day,70,0.2986,0.012
-2026,Nankana Sahib,aerosol_index,fire_points,plain,47,-0.0831,0.5785
-2026,Nankana Sahib,aerosol_index,fire_points,against the trend,47,-0.1978,0.1827
-2026,Nankana Sahib,aerosol_index,fire_points,smoke next day,46,0.0757,0.6172
-2026,Nankana Sahib,aerosol_index,burned_cropland_ha,plain,47,-0.0127,0.9322
-2026,Nankana Sahib,aerosol_index,burned_cropland_ha,against the trend,47,0.1514,0.3096
-2026,Nankana Sahib,aerosol_index,burned_cropland_ha,smoke next day,46,0.0793,0.6004
-2026,Nankana Sahib,co,fire_points,plain,41,0.5635,0.0001
-2026,Nankana Sahib,co,fire_points,against the trend,41,-0.0605,0.7073
-2026,Nankana Sahib,co,fire_points,smoke next day,40,0.5873,0.0001
-2026,Nankana Sahib,co,burned_cropland_ha,plain,41,0.5334,0.0003
-2026,Nankana Sahib,co,burned_cropland_ha,against the trend,41,0.0825,0.6079
-2026,Nankana Sahib,co,burned_cropland_ha,smoke next day,40,0.5194,0.0006
-2026,Sheikhupura,aerosol_index,fire_points,plain,47,0.0442,0.7678
-2026,Sheikhupura,aerosol_index,fire_points,against the trend,47,-0.0151,0.9197
-2026,Sheikhupura,aerosol_index,fire_points,smoke next day,46,0.0285,0.8509
-2026,Sheikhupura,aerosol_index,burned_cropland_ha,plain,47,0.0656,0.6614
-2026,Sheikhupura,aerosol_index,burned_cropland_ha,against the trend,47,0.179,0.2286
-2026,Sheikhupura,aerosol_index,burned_cropland_ha,smoke next day,46,0.0947,0.5314
-2026,Sheikhupura,co,fire_points,plain,42,0.3585,0.0197
-2026,Sheikhupura,co,fire_points,against the trend,42,0.06,0.7057
-2026,Sheikhupura,co,fire_points,smoke next day,41,0.4045,0.0087
-2026,Sheikhupura,co,burned_cropland_ha,plain,42,0.3179,0.0402
-2026,Sheikhupura,co,burned_cropland_ha,against the trend,42,-0.1521,0.3364
-2026,Sheikhupura,co,burned_cropland_ha,smoke next day,41,0.1273,0.4277
+2026,Nankana Sahib,aerosol_index,fire_points,plain,52,-0.1283,0.3646
+2026,Nankana Sahib,aerosol_index,fire_points,against the trend,52,-0.2178,0.1208
+2026,Nankana Sahib,aerosol_index,fire_points,smoke next day,51,0.0227,0.8744
+2026,Nankana Sahib,aerosol_index,burned_cropland_ha,plain,52,-0.0877,0.5365
+2026,Nankana Sahib,aerosol_index,burned_cropland_ha,against the trend,52,0.1132,0.4243
+2026,Nankana Sahib,aerosol_index,burned_cropland_ha,smoke next day,51,-0.0131,0.9276
+2026,Nankana Sahib,co,fire_points,plain,46,0.4476,0.0018
+2026,Nankana Sahib,co,fire_points,against the trend,46,-0.1,0.5084
+2026,Nankana Sahib,co,fire_points,smoke next day,45,0.4696,0.0011
+2026,Nankana Sahib,co,burned_cropland_ha,plain,46,0.3946,0.0067
+2026,Nankana Sahib,co,burned_cropland_ha,against the trend,46,-0.018,0.9055
+2026,Nankana Sahib,co,burned_cropland_ha,smoke next day,45,0.3425,0.0213
+2026,Sheikhupura,aerosol_index,fire_points,plain,52,-0.0219,0.8777
+2026,Sheikhupura,aerosol_index,fire_points,against the trend,52,-0.0747,0.5988
+2026,Sheikhupura,aerosol_index,fire_points,smoke next day,51,-0.0347,0.8091
+2026,Sheikhupura,aerosol_index,burned_cropland_ha,plain,52,-0.0557,0.6949
+2026,Sheikhupura,aerosol_index,burned_cropland_ha,against the trend,52,0.0894,0.5285
+2026,Sheikhupura,aerosol_index,burned_cropland_ha,smoke next day,51,-0.0016,0.9912
+2026,Sheikhupura,co,fire_points,plain,47,0.2859,0.0514
+2026,Sheikhupura,co,fire_points,against the trend,47,0.0001,0.9997
+2026,Sheikhupura,co,fire_points,smoke next day,46,0.3217,0.0293
+2026,Sheikhupura,co,burned_cropland_ha,plain,47,0.1365,0.3602
+2026,Sheikhupura,co,burned_cropland_ha,against the trend,47,-0.2471,0.094
+2026,Sheikhupura,co,burned_cropland_ha,smoke next day,46,0.022,0.8846

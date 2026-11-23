@@ -1,0 +1,84 @@
+D:\smog_locator\districts.py:59: DeprecationWarning: The 'shapely.ops.transform()' function is deprecated. Use 'shapely.transform()' or 'shapely.transform_coordseq()' instead. See https://shapely.readthedocs.io/en/latest/manual.html#shapely.ops.transform for more details.
+  shapes = [(transform(to_utm, p), k) for k, p in enumerate(polygons.values())]
+
+districts
+ season up_to       district  cropland_ha  viirs_fire_points  burned_ha  burned_cropland_ha  share_of_cropland_burned  possibly_burned_ha  viirs_compared_ha  viirs_caught_ha  viirs_missed_share
+   2025 10-31    Sheikhupura    297777.92               1327    4054.60             3896.76                     0.013             4279.08            3860.72          1115.84               0.711
+   2025 10-31  Nankana Sahib    176994.16                931    2378.56             2287.52                     0.013             2325.76            2272.84           709.96               0.688
+   2025 10-31 both districts    474772.08               2258    6433.16             6184.28                     0.013             6604.84            6133.56          1825.80               0.702
+   2025 11-22    Sheikhupura    297777.92               2118    8001.16             7748.24                     0.026             9971.20            7712.20          1897.08               0.754
+   2025 11-22  Nankana Sahib    176994.16               2152    6308.68             6169.48                     0.035             4884.56            6154.80          2087.56               0.661
+   2025 11-22 both districts    474772.08               4270   14309.84            13917.72                     0.029            14855.76           13867.00          3984.64               0.713
+   2025 12-30    Sheikhupura    297777.92               2148    9163.20             8783.48                     0.029            10905.76            8747.44          1921.52               0.780
+   2025 12-30  Nankana Sahib    176994.16               2192    6552.52             6353.40                     0.036             5231.44            6338.72          2091.16               0.670
+   2025 12-30 both districts    474772.08               4340   15715.72            15136.88                     0.032            16137.20           15086.16          4012.68               0.734
+   2026 10-31    Sheikhupura    297777.92               1185    3408.68             3207.28                     0.011             7920.56            3198.60           806.56               0.748
+   2026 10-31  Nankana Sahib    176994.16               1034    3547.48             3414.68                     0.019             5425.36            3407.32           970.88               0.715
+   2026 10-31 both districts    474772.08               2219    6956.16             6621.96                     0.014            13345.92            6605.92          1777.44               0.731
+   2026 11-22    Sheikhupura    297777.92               2106    7896.76             7514.08                     0.025            14331.72            7505.40          1553.28               0.793
+   2026 11-22  Nankana Sahib    176994.16               1820    6505.44             6305.44                     0.036             8442.32            6298.08          1647.16               0.738
+   2026 11-22 both districts    474772.08               3926   14402.20            13819.52                     0.029            22774.04           13803.48          3200.44               0.768
+
+correlation
+ season      district         smoke             series               how  days  spearman_r  p_value
+   2025 Nankana Sahib aerosol_index        fire_points             plain    86       0.257    0.017
+   2025 Nankana Sahib aerosol_index        fire_points against the trend    86      -0.195    0.071
+   2025 Nankana Sahib aerosol_index        fire_points    smoke next day    85       0.346    0.001
+   2025 Nankana Sahib aerosol_index burned_cropland_ha             plain    86       0.390    0.000
+   2025 Nankana Sahib aerosol_index burned_cropland_ha against the trend    86       0.172    0.112
+   2025 Nankana Sahib aerosol_index burned_cropland_ha    smoke next day    85       0.399    0.000
+   2025 Nankana Sahib            co        fire_points             plain    71       0.455    0.000
+   2025 Nankana Sahib            co        fire_points against the trend    71      -0.091    0.450
+   2025 Nankana Sahib            co        fire_points    smoke next day    71       0.441    0.000
+   2025 Nankana Sahib            co burned_cropland_ha             plain    71       0.510    0.000
+   2025 Nankana Sahib            co burned_cropland_ha against the trend    71       0.056    0.641
+   2025 Nankana Sahib            co burned_cropland_ha    smoke next day    71       0.475    0.000
+   2025   Sheikhupura aerosol_index        fire_points             plain    86       0.131    0.229
+   2025   Sheikhupura aerosol_index        fire_points against the trend    86      -0.252    0.019
+   2025   Sheikhupura aerosol_index        fire_points    smoke next day    85       0.154    0.160
+   2025   Sheikhupura aerosol_index burned_cropland_ha             plain    86       0.259    0.016
+   2025   Sheikhupura aerosol_index burned_cropland_ha against the trend    86       0.122    0.265
+   2025   Sheikhupura aerosol_index burned_cropland_ha    smoke next day    85       0.218    0.045
+   2025   Sheikhupura            co        fire_points             plain    70       0.331    0.005
+   2025   Sheikhupura            co        fire_points against the trend    70       0.037    0.762
+   2025   Sheikhupura            co        fire_points    smoke next day    70       0.327    0.006
+   2025   Sheikhupura            co burned_cropland_ha             plain    70       0.354    0.003
+   2025   Sheikhupura            co burned_cropland_ha against the trend    70       0.144    0.235
+   2025   Sheikhupura            co burned_cropland_ha    smoke next day    70       0.299    0.012
+   2026 Nankana Sahib aerosol_index        fire_points             plain    52      -0.128    0.365
+   2026 Nankana Sahib aerosol_index        fire_points against the trend    52      -0.218    0.121
+   2026 Nankana Sahib aerosol_index        fire_points    smoke next day    51       0.023    0.874
+   2026 Nankana Sahib aerosol_index burned_cropland_ha             plain    52      -0.088    0.536
+   2026 Nankana Sahib aerosol_index burned_cropland_ha against the trend    52       0.113    0.424
+   2026 Nankana Sahib aerosol_index burned_cropland_ha    smoke next day    51      -0.013    0.928
+   2026 Nankana Sahib            co        fire_points             plain    46       0.448    0.002
+   2026 Nankana Sahib            co        fire_points against the trend    46      -0.100    0.508
+   2026 Nankana Sahib            co        fire_points    smoke next day    45       0.470    0.001
+   2026 Nankana Sahib            co burned_cropland_ha             plain    46       0.395    0.007
+   2026 Nankana Sahib            co burned_cropland_ha against the trend    46      -0.018    0.906
+   2026 Nankana Sahib            co burned_cropland_ha    smoke next day    45       0.343    0.021
+   2026   Sheikhupura aerosol_index        fire_points             plain    52      -0.022    0.878
+   2026   Sheikhupura aerosol_index        fire_points against the trend    52      -0.075    0.599
+   2026   Sheikhupura aerosol_index        fire_points    smoke next day    51      -0.035    0.809
+   2026   Sheikhupura aerosol_index burned_cropland_ha             plain    52      -0.056    0.695
+   2026   Sheikhupura aerosol_index burned_cropland_ha against the trend    52       0.089    0.528
+   2026   Sheikhupura aerosol_index burned_cropland_ha    smoke next day    51      -0.002    0.991
+   2026   Sheikhupura            co        fire_points             plain    47       0.286    0.051
+   2026   Sheikhupura            co        fire_points against the trend    47       0.000    1.000
+   2026   Sheikhupura            co        fire_points    smoke next day    46       0.322    0.029
+   2026   Sheikhupura            co burned_cropland_ha             plain    47       0.137    0.360
+   2026   Sheikhupura            co burned_cropland_ha against the trend    47      -0.247    0.094
+   2026   Sheikhupura            co burned_cropland_ha    smoke next day    46       0.022    0.885
+
+patch sizes
+ season up_to patch_pixels  patch_ha  burned_cropland_ha  share_of_burned  viirs_compared_ha  viirs_missed_share
+   2025 12-30            1 0.04-0.04              955.32            0.063             950.60               0.905
+   2025 12-30          2-8 0.08-0.32             2960.68            0.196            2949.04               0.889
+   2025 12-30         9-24 0.36-0.96             2441.12            0.161            2433.68               0.843
+   2025 12-30        25-99 1.00-3.96             4005.40            0.265            3991.36               0.755
+   2025 12-30         100+     4.00+             4774.36            0.315            4761.48               0.530
+   2026 11-22            1 0.04-0.04              840.64            0.061             839.48               0.907
+   2026 11-22          2-8 0.08-0.32             2730.76            0.198            2726.08               0.888
+   2026 11-22         9-24 0.36-0.96             2354.16            0.170            2349.68               0.847
+   2026 11-22        25-99 1.00-3.96             3745.48            0.271            3743.76               0.770
+   2026 11-22         100+     4.00+             4148.48            0.300            4144.48               0.616
