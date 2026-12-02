@@ -1,0 +1,7 @@
+2026: 28 Sentinel-2 days, 24 done
+2026-11-24: valid 49%, compared 49%, burned 423 ha, possibly 529 ha  (20 min)
+2026-11-25: valid 72%, compared 72%, burned 367 ha, possibly 558 ha  (42 min)
+2026-11-27: RasterioIOError, retrying
+2026-11-27: valid 74%, compared 74%, burned 438 ha, possibly 1,416 ha  (62 min)
+2026-11-30: valid 68%, compared 68%, burned 162 ha, possibly 411 ha  (69 min)
+season done so far
