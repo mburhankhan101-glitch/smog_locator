@@ -268,26 +268,27 @@ fire points missed. Then: does the smoke over a district rise and fall with its 
 - **Burn scars** come from step 4's season run on the bigger grid (6,000 x 6,850 pixels at 20 m): 41
   Sentinel-2 days for 2025, 14 for 2026 up to 31 October.
 - **Fire points** come from the FIRMS archive: the final (standard) processing for 2025 and near real
-  time for 2026. Persistent hot spots are left out, as in step 2.
+  time for 2026. Persistent hot spots are left out, as in step 2. For 1-6 December 2026 the archive had
+  no Suomi NPP data (NOAA-20 and NOAA-21 only), so those days may be slightly undercounted.
 - **Burning per day**: a scar is only known to have burned between two Sentinel-2 looks, so each
   burned pixel is spread evenly over the afternoons in its window. Sums over a week are close; single
   days are an estimate.
 
-| Farmland burned (burn scars) | 2025, 1-31 Oct | 2026, 1-31 Oct | 2025, 1 Oct-30 Nov | 2026, 1 Oct-30 Nov | 2025, whole season |
+| Farmland burned (burn scars) | 2025, 1-31 Oct | 2026, 1-31 Oct | 2025, 1 Oct-12 Dec | 2026, 1 Oct-12 Dec | 2025, whole season |
 |---|---|---|---|---|---|
-| Sheikhupura | 3,897 ha (1.3%) | 3,207 ha (1.1%) | 8,011 ha (2.7%) | 7,915 ha (2.7%) | 8,783 ha (2.9%) |
-| Nankana Sahib | 2,288 ha (1.3%) | **3,415 ha (1.9%)** | 6,232 ha (3.5%) | 6,383 ha (3.6%) | 6,353 ha (3.6%) |
-| **Both districts** | **6,184 ha (1.3%)** | **6,622 ha (1.4%)** | **14,243 ha (3.0%)** | **14,298 ha (3.0%)** | **15,137 ha (3.2%)** |
-| VIIRS fire points, both districts | 2,258 | 2,219 | 4,299 | 4,027 | 4,340 |
-| Burned farmland with a fire point on it | 1,826 of 6,134 ha | 1,777 of 6,606 ha | 3,986 of 14,193 ha | 3,282 of 14,282 ha | 4,013 of 15,086 ha |
-| **Missed by VIIRS** | **70%** (Sheikhupura 71%, Nankana Sahib 69%) | **73%** (75%, 72%) | **72%** (76%, 66%) | **77%** (79%, 74%) | **73%** (78%, 67%) |
+| Sheikhupura | 3,897 ha (1.3%) | 3,207 ha (1.1%) | 8,335 ha (2.8%) | 7,995 ha (2.7%) | 8,783 ha (2.9%) |
+| Nankana Sahib | 2,288 ha (1.3%) | **3,415 ha (1.9%)** | 6,323 ha (3.6%) | 6,443 ha (3.6%) | 6,353 ha (3.6%) |
+| **Both districts** | **6,184 ha (1.3%)** | **6,622 ha (1.4%)** | **14,657 ha (3.1%)** | **14,438 ha (3.0%)** | **15,137 ha (3.2%)** |
+| VIIRS fire points, both districts | 2,258 | 2,219 | 4,331 | 4,043 | 4,340 |
+| Burned farmland with a fire point on it | 1,826 of 6,134 ha | 1,777 of 6,606 ha | 3,992 of 14,606 ha | 3,283 of 14,422 ha | 4,013 of 15,086 ha |
+| **Missed by VIIRS** | **70%** (Sheikhupura 71%, Nankana Sahib 69%) | **73%** (75%, 72%) | **73%** (77%, 67%) | **77%** (80%, 74%) | **73%** (78%, 67%) |
 
 ([districts](runs/districts/districts.csv), [per day](runs/districts/districts_daily.csv),
 [per week](runs/districts/districts_weekly.csv). "Burned farmland with a fire point on it" counts
 farmland burned while VIIRS data covers it; a first version also counted burned land outside farmland,
 which moved each share by about one point.)
 
-- **Fire points saw about a quarter of the burned farmland**, in both districts and both years (66-79%
+- **Fire points saw about a quarter of the burned farmland**, in both districts and both years (67-80%
   missed). Step 2's result from the box (82%) holds over the two whole districts.
 - **October 2026 burned about as much as October 2025** (+7%), but the burning moved: Nankana Sahib
   burned half as much again (+49%), Sheikhupura 18% less.
@@ -298,12 +299,13 @@ which moved each share by about one point.)
   image fully clear of cloud and smoke since the smog began, showed 1,562 ha of new scars in the two
   districts' farmland in a single look (2025, from 15 to 17 November: 125 ha). By 17 November the two
   years were close: 13,255 ha against 13,694 (3% less), by 22 November level (13,820 ha against
-  13,918), and by 30 November 2026 was just ahead: 14,298 ha against 14,243.
+  13,918), and by 30 November 2026 was just ahead: 14,298 ha against 14,243. By 12 December it is 1.5%
+  behind (14,438 ha against 14,657), but fog hid three of the five December images completely.
 - **Part of that is burning hidden by smog, part is late burning.** Sentinel-2 saw only 49% of the
   area on 10 November and 29% on 12 November, so some of what 17 November showed probably burned days
   earlier. But the fire points, which do not depend on Sentinel-2, also say 2026 is burning late: 411
   in the two districts from 15 to 30 November, against 122 on the same days of 2025 (persistent hot
-  spots left out); 105 against 29 from 23 to 30 November alone. By 30 November 2025, 94% of that
+  spots left out); 105 against 29 from 23 to 30 November alone. By 12 December 2025, 97% of that
   season's burned farmland had been seen.
 - **Smog on 2 November made the uncertain class grow, but it hid few burns.** On 2 November 2026, the
   day after the busiest fire day, Sentinel-2 flagged 250 ha as burned and 4,388 ha as possibly burned
@@ -329,10 +331,10 @@ least certain. Grouping touching burned pixels into patches:
 | 2-8 pixels (0.08-0.32 ha) | 20% / 20% | 89% / 89% |
 | 9-24 pixels (0.36-0.96 ha) | 16% / 17% | 84% / 85% |
 | 25-99 pixels (1-4 ha) | 26% / 27% | 75% / 77% |
-| 100 pixels or more (4 ha and up) | 32% / 30% | 53% / 62% |
+| 100 pixels or more (4 ha and up) | 32% / 29% | 53% / 62% |
 | **9 pixels or more (0.36 ha and up)** | **74% / 74%** | **68% / 73%** |
 
-([patches](runs/districts/districts_patches.csv); 2025 whole season, 2026 to 30 November)
+([patches](runs/districts/districts_patches.csv); 2025 whole season, 2026 to 12 December)
 
 - **A quarter of the burned farmland is in patches under 0.36 ha**, and VIIRS misses nearly 90% of
   those. Leaving them all out, it still misses **68-73%**: the result is not carried by small, noisy
@@ -355,9 +357,9 @@ retrieval flags as invalid or outlier: its monthly median *falls* from October t
 measurements, averaged over each district:
 
 - **UV aerosol index**: particles that absorb ultraviolet light, which smoke does, but so does dust.
-  Values on 86 of 91 days in 2025 and on 60 of 61 days of 2026 so far (to 30 November).
+  Values on 86 of 91 days in 2025 and on 72 of 73 days of 2026 so far (to 12 December).
 - **Carbon monoxide (CO) column**: a gas burning gives off. It lasts for weeks, so it builds up over
-  the whole region rather than marking single fires. Values on 70-71 days in 2025 and 53-55 of 61 in
+  the whole region rather than marking single fires. Values on 70-71 days in 2025 and 58-59 of 73 in
   2026.
 
 **2026 has passed 2025's smokiest day twice**: CO over Nankana Sahib reached 60.3 mmol/m² on
@@ -381,12 +383,12 @@ not set by the day's local burning.
 
 Spearman correlation of each day's smoke with that day's fire points, per district:
 
-| | 2025 Sheikhupura | 2025 Nankana Sahib | 2026 Sheikhupura, to 30 Nov | 2026 Nankana Sahib, to 30 Nov |
+| | 2025 Sheikhupura | 2025 Nankana Sahib | 2026 Sheikhupura, to 12 Dec | 2026 Nankana Sahib, to 12 Dec |
 |---|---|---|---|---|
-| CO, day by day | 0.33 | 0.45 | 0.11 | 0.26 |
-| CO, seasonal trend taken out | 0.04 | -0.09 | -0.04 | -0.11 |
-| Aerosol index, day by day | 0.13 | 0.26 | -0.05 | -0.08 |
-| Aerosol index, seasonal trend taken out | -0.25 | -0.20 | -0.06 | -0.18 |
+| CO, day by day | 0.33 | 0.45 | 0.16 | 0.28 |
+| CO, seasonal trend taken out | 0.04 | -0.09 | 0.00 | -0.08 |
+| Aerosol index, day by day | 0.13 | 0.26 | 0.13 | 0.08 |
+| Aerosol index, seasonal trend taken out | -0.25 | -0.20 | 0.00 | -0.11 |
 
 ("Seasonal trend taken out": each series minus its 15-day running median, so the question becomes "more
 fire than usual for the time of season, more smoke than usual?". [All correlations, with p-values and
@@ -395,10 +397,12 @@ later.)
 
 - **CO follows the season.** In 2025 it rose with the burning and peaked in the same week (49.3 in the
   week from 29 October, the week with the most burned farmland), and the correlation day by day is
-  positive (0.33-0.45). In 2026 it is weaker (0.11-0.26, not significant), as CO kept rising after the
-  burning slowed.
+  positive (0.33-0.45). In 2026 it is weaker (0.16-0.28; only Nankana Sahib's is significant), as CO kept rising after
+  the burning slowed.
 - **Day to day, local fires do not explain the smoke.** With the seasonal build-up taken out, the CO
-  correlation is small and not significant in all four cases (r from -0.11 to 0.04, p 0.43 or more). In 2026 too: CO stayed at 38-44 on 16-20 November while fire points rose again, then jumped to 52 on 21 November, a day with 9 fire points in the two districts, and was at 49-52 on 28-30 November, with 3-7 fire points a day. CO dropped to 38.6 the week after the
+  correlation is small and not significant in all four cases (r from -0.09 to 0.04, p 0.45 or more). In 2026 too: CO stayed at 38-44 on 16-20 November while fire points rose again, then jumped to 52 on 21 November, a day with 9 fire points in the two districts, and was at 49-52 on 28-30 November, with 3-7 fire points a day. In early December, with almost no
+  burning (16 fire points in the two districts from 1 to 12 December, against 32 in 2025), it fell back
+  to 38.5-45.4. CO dropped to 38.6 the week after the
   peak, while 2,662 ha still burned, and rose again to 45.8 in the week from 19 November, when the two
   districts had only 19 fire points. Which day is smoky is set by something else: wind bringing smoke
   from elsewhere (burning in Indian Punjab peaks in mid November), or still air and inversions
@@ -431,14 +435,15 @@ fire points undercount. The page is a single file with its data inside
 - **A week's scars** are those first seen on the Sentinel-2 images of that week (weeks from 1 October),
   so weekly numbers here differ a little from step 5's, which spreads each scar over the days it may
   have burned.
-- **By 30 November 2026**: 34,117 ha of farmland burned (3.3%), 4% more than by the same date in 2025
-  (32,759 ha) and already 98% of 2025's whole season (34,659 ha); 77% of it had no VIIRS fire point
-  (2025, whole season: 73%). The week from 12 November added 8,148 ha (2025: 3,453 ha), much of it
-  first seen on the clear 17 November image, the week from 19 November 2,013 ha (2025: 981 ha), and
-  26-30 November only 445 ha (2025, the whole week from 26 November: 504 ha): the burning is slowing.
-  542 ha more would pass 2025's whole season; December 2025 added 1,899 ha.
-- **Pindi Bhattian burns most by far**: 10,230 ha, 13.0% of its farmland inside the grid, against at
-  most 4.1% in any other tehsil; 7,735 ha by the same date in 2025, so not a one-year artefact.
+- **By 12 December 2026**: 34,914 ha of farmland burned (3.3%), 3% more than by the same date in 2025
+  (33,740 ha) and **already more than 2025's whole season** (34,659 ha); 78% of it had no VIIRS fire
+  point (2025, whole season: 73%). The week from 12 November added 8,148 ha (2025: 3,453 ha), much of
+  it first seen on the clear 17 November image, the week from 19 November 2,013 ha (2025: 981 ha),
+  then 445 and 516 ha, and 282 ha so far in the week from 10 December (2025: 504, 625 and 406 ha).
+  December is a lower bound: fog hid the whole area on 2, 5 and 10 December, and 45% and 63% of it
+  on 7 and 12 December.
+- **Pindi Bhattian burns most by far**: 10,242 ha, 13.0% of its farmland inside the grid, against at
+  most 4.1% in any other tehsil; 7,799 ha by the same date in 2025, so not a one-year artefact.
 
 ## Roadmap
 
