@@ -88,7 +88,8 @@ def outlines(names):
 
 
 def cells(y, crop, weeks):
-    """Burned farmland per 1 km cell and week (first image showing the scar): [[cell, week, ha x 10], ...]."""
+    """Burned farmland per 1 km cell and week (first image showing the scar): [[cell, week, ha x 100], ...].
+    A pixel is 0.04 ha, so hundredths of a hectare are exact (tenths rounded single pixels down to 0)."""
     b = y["burned_on"]
     rows, cols = b.shape
     week_of_image = np.array([week_of(d, y["year"]) for d in y["days"]])
@@ -99,7 +100,7 @@ def cells(y, crop, weeks):
     keep = wk < weeks
     key = cell[keep].astype(np.int64) * weeks + wk[keep]
     k, n = np.unique(key, return_counts=True)
-    return [[int(c), int(w), int(round(v * burns.HA * 10))] for c, w, v in zip(k // weeks, k % weeks, n)]
+    return [[int(c), int(w), int(round(v * burns.HA * 100))] for c, w, v in zip(k // weeks, k % weeks, n)]
 
 
 def tehsil_rows(ys, tehsil, names, crop, info, latest):

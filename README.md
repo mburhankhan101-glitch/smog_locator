@@ -37,6 +37,7 @@ python smoke.py 2026-10-01 2026-12-31
 python districts.py fires                      # VIIRS fire points for both seasons (needs FIRMS_MAP_KEY)
 python districts.py report                     # district table, daily and weekly series, smoke
 python burn_map.py                             # the weekly burn map page and tehsil table, runs/districts/map/
+python portal_data.py                          # the map portal's data, runs/districts/portal/ (needs GDAL 3.8+)
 ```
 
 ## Step 1: burn scars
@@ -428,10 +429,10 @@ fire points undercount. The page is a single file with its data inside
   Kot Radha Kishan, Pattoki and Kasur, Kamoke and Nowshera Virkhan, Jaranwala and Pindi Bhattian; for
   those partly outside, only the part inside counts. Land across the border in Indian Punjab is inside
   the images but is not counted or shown.
-- **1 km cells, never single fields.** Punjab's teams act on satellite fire alerts against farmers, and
-  these scars have not been checked on the ground, so a public map should show where burning is
-  without pointing at one farm. A 1 km cell holds about 100 ha of land. Cells with less than 0.5 ha
-  burned are left blank.
+- **1 km cells.** Punjab's teams act on satellite fire alerts against farmers, and these scars have not
+  been checked on the ground, so this page shows where burning is without pointing at one farm. A 1 km
+  cell holds about 100 ha of land. Cells with less than 0.5 ha burned are left blank. The map portal
+  below adds a field-level layer, under the rules set out there.
 - **A week's scars** are those first seen on the Sentinel-2 images of that week (weeks from 1 October),
   so weekly numbers here differ a little from step 5's, which spreads each scar over the days it may
   have burned.
@@ -445,6 +446,38 @@ fire points undercount. The page is a single file with its data inside
 - **Pindi Bhattian burns most by far**: 10,242 ha, 13.0% of its farmland inside the grid, against at
   most 4.1% in any other tehsil; 7,799 ha by the same date in 2025, so not a one-year artefact.
 
+## The map portal
+
+[**Open the portal**](https://mburhankhan101-glitch.github.io/smog_locator/) (the short link opens it).
+An interactive map of the same burn scars: switch between 2026 and 2025, move a slider week by week,
+turn layers on and off, click a square, a burned area, a fire point or a tehsil for its numbers, and
+look at it all over streets or satellite imagery.
+
+`portal_data.py` writes the files in [runs/districts/portal/](runs/districts/portal/) after each weekly
+run, and the page ([portal.html](portal.html)) reads them straight from GitHub Pages, with no server:
+
+| File | What it holds | Format |
+|---|---|---|
+| `fields_2025.pmtiles`, `fields_2026.pmtiles` | burned areas as polygons, zoom 12-13 only | PMTiles (vector tiles) |
+| `cells_2025.geojson`, `cells_2026.geojson` | farmland burned per 1 km cell, up to the end of each week | GeoJSON |
+| `fires_2025.geojson`, `fires_2026.geojson` | VIIRS fire points in the 17 tehsils | GeoJSON |
+| `tehsils.geojson`, `summary.json` | tehsil numbers, totals and the weekly series | GeoJSON, JSON |
+
+PMTiles is one file the browser reads in pieces with HTTP range requests, only the tiles on screen;
+GitHub Pages answers those with `206 Partial Content`. Hectares are measured in UTM on the 20 m grid
+before tiling, never on the web map, which would inflate them by about 37% at this latitude.
+
+**Field level, with care.** The 1 km cells stay the main view. The field-level layer follows rules
+agreed with my advisor in December 2026:
+
+- it is off until switched on, and its tiles start at zoom 12, so field shapes never appear on a
+  zoomed-out map;
+- whenever it is on, the map says "This analysis is yet to be verified in the field";
+- confident burns on farmland only, with no owner or land-record information;
+- a polygon is an *area first seen burned* in one Sentinel-2 image, not a field: one field burned on
+  two dates is two areas, and two neighbouring fields burned on the same date are one. The popup
+  says so, with the area's hectares and whether a VIIRS fire point matched it.
+
 ## Roadmap
 
 - [x] Step 1: burn scars from Sentinel-2 (NBR, MIRBI), October 2026 so far
@@ -454,6 +487,7 @@ fire points undercount. The page is a single file with its data inside
 - [x] Step 5: the whole of Sheikhupura and Nankana Sahib districts: fire points against burn scars,
   and smoke from Sentinel-5P (weather not analysed)
 - [x] A weekly burn map for the public: 1 km cells and 17 tehsils, and why fire points undercount
+- [x] A webGIS map portal: MapLibre with PMTiles on GitHub Pages, both seasons, week slider, field level
 - [ ] Step 6: a field check in the rice belt; README, poster, v1.0
 
 ## Data and credits

@@ -69,8 +69,8 @@ def map_slide(fig, D, n, total):
          20, color=MUTED)
     rows, cols = D["grid"]["rows"], D["grid"]["cols"]
     v = np.zeros(rows * cols)
-    for c, w, ha10 in D["cells"]["2026"]:
-        v[c] += ha10 / 10
+    for c, w, ha100 in D["cells"]["2026"]:
+        v[c] += ha100 / 100
     v = v.reshape(rows, cols)
     v[v < BINS[0]] = np.nan
     wkm, hkm = D["size_km"]

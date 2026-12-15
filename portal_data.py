@@ -13,7 +13,7 @@ Writes, in EPSG:4326 (the browser reprojects to Web Mercator itself):
     summary.json                               totals and weekly series, for the side panel
     index.html                                 the page (portal.html with nothing filled in)
 
-The field layer follows the rules agreed with Dr. Ahmad Ali Gul (December 2026): confident burns only
+The field layer follows the rules agreed with my advisor (December 2026): confident burns only
 (`burned_on`, never `possible_on`), farmland only, no owner information, and no tiles below zoom 12, so
 field shapes cannot be seen on a zoomed-out view; the page keeps it off by default and shows "this
 analysis is yet to be verified in the field" whenever it is on.

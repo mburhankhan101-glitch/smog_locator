@@ -229,7 +229,7 @@ const G = DATA.grid, state = { year: "2026", mode: "cum", week: DATA.weeks["2026
 const byYear = {};
 for (const y of Object.keys(DATA.cells)) {
   const weeks = Array.from({ length: DATA.weeks[y] }, () => []);
-  for (const [c, w, v] of DATA.cells[y]) weeks[w].push([c, v / 10]);
+  for (const [c, w, v] of DATA.cells[y]) weeks[w].push([c, v / 100]);
   byYear[y] = weeks;
 }
 function values() {
