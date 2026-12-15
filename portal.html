@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crop burning around Lahore: map portal</title>
+<meta name="description" content="Farmland burned around Lahore in the 2025 and 2026 rice seasons, from Sentinel-2 burn scars, with NASA VIIRS fire points. By Burhan Khan.">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+<style>
+  :root { --ink: #1b2126; --muted: #5b6670; --line: #dde3e8; --bg: #ffffff; --soft: #f3f5f6; --accent: #b93d0e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; color: var(--ink); background: var(--bg);
+               font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { display: flex; height: 100%; }
+  #panel { width: 360px; flex: none; overflow-y: auto; border-right: 1px solid var(--line); padding: 16px 18px 24px; }
+  #mapwrap { position: relative; flex: 1; }
+  #map { position: absolute; inset: 0; }
+  h1 { font-size: 18px; margin: 0 0 2px; font-weight: 600; }
+  h2 { font-size: 13px; margin: 18px 0 8px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .sub { color: var(--muted); margin: 0; font-size: 13px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: var(--bg); padding: 6px 14px; font: inherit; cursor: pointer; color: var(--ink); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .stat { background: var(--soft); border-radius: 8px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 20px; font-weight: 600; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  label.layer { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
+  .hint { color: var(--muted); font-size: 12px; margin-left: 26px; margin-top: -2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); margin: 4px 0 6px 26px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 3px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #1f2937; border: 1px solid #fff; outline: 1px solid #1f2937; vertical-align: 0; margin-right: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  #chart svg { width: 100%; height: auto; display: block; }
+  details { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); font-size: 13px; }
+  footer { margin-top: 18px; font-size: 12px; color: var(--muted); }
+  a { color: var(--accent); }
+  #banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2; display: none;
+            background: #fff3cd; color: #5c4400; border: 1px solid #f0d78c; padding: 7px 14px; border-radius: 8px;
+            font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.12); text-align: center; max-width: 90%; }
+  #banner small { display: block; font-weight: 400; }
+  .maplibregl-popup-content { font: 13px/1.45 system-ui, sans-serif; padding: 10px 12px; }
+  .maplibregl-popup-content i { color: var(--muted); }
+  @media (max-width: 760px) {
+    #app { flex-direction: column-reverse; }
+    #mapwrap { flex: none; height: 62vh; }
+    #panel { width: 100%; border-right: 0; border-top: 1px solid var(--line); flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1>Crop burning around Lahore</h1>
+    <p class="sub" id="updated">Loading…</p>
+
+    <h2>Season</h2>
+    <div class="seg" id="years">
+      <button data-year="2026" aria-pressed="true">2026</button><button data-year="2025" aria-pressed="false">2025</button>
+    </div>
+    <div style="margin-top:12px">
+      <div class="row"><span>Burned up to</span><b id="weeklabel">–</b></div>
+      <input type="range" id="week" min="0" max="0" value="0" aria-label="Week of the season">
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="ha">–</b><span>hectares of farmland burned</span></div>
+      <div class="stat"><b id="fp">–</b><span>VIIRS fire points</span></div>
+    </div>
+    <div id="chart" style="margin-top:12px"></div>
+
+    <h2>Layers</h2>
+    <label class="layer"><input type="checkbox" id="l-cells" checked> Burned farmland per 1 km square</label>
+    <div class="legend" id="cell-legend"></div>
+    <label class="layer"><input type="checkbox" id="l-fires" checked> VIIRS fire points</label>
+    <div class="legend"><span><span class="dot"></span>one satellite fire alert</span></div>
+    <label class="layer"><input type="checkbox" id="l-tehsils" checked> Tehsil boundaries</label>
+    <div class="hint">Click a tehsil for its numbers.</div>
+    <label class="layer"><input type="checkbox" id="l-fields"> Burned areas (field level)</label>
+    <div class="hint">Not yet checked on the ground. Shows when zoomed in.</div>
+    <div class="legend" id="field-legend"></div>
+
+    <h2>Basemap</h2>
+    <div class="seg" id="basemaps">
+      <button data-base="streets" aria-pressed="true">Streets</button><button data-base="satellite" aria-pressed="false">Satellite</button>
+    </div>
+
+    <div id="tehsil-box" style="display:none">
+      <h2 id="tehsil-title">Tehsil</h2>
+      <table id="tehsil-table"></table>
+      <p class="sub" style="margin-top:6px">Farmland only. Season numbers, not affected by the week slider.</p>
+    </div>
+
+    <details>
+      <summary>How this works</summary>
+      <p><b>Burn scars.</b> Every clear Sentinel-2 image (20 m pixels) is compared with the one before. A
+        farmland pixel whose shortwave-infrared burn index drops sharply and stays dark is counted as burned,
+        in the first image that shows it. Fog and cloud hide days, so a scar may be a few days older than its
+        date.</p>
+      <p><b>Fire points.</b> NASA FIRMS VIIRS active-fire alerts, the kind Punjab's enforcement teams act on.
+        A satellite passes only a few times a day, so most burns are never seen as a fire point. Places that
+        are hot all season (brick kilns, factories) are left out.</p>
+      <p><b>1 km squares</b> add up the burned farmland in each square kilometre. They are the main public
+        view: each covers many fields and says nothing about any one farm.</p>
+      <p><b>Field level.</b> Areas of touching pixels first seen burned in the same image. An area is not
+        a field: one field burned on two dates shows as two areas, and two neighbouring fields burned on the
+        same date as one. None of them has been checked on the ground yet.</p>
+      <p>Only the 17 tehsils mostly inside the satellite area are counted; hectares are measured on the
+        original 20 m grid, not on the web map.</p>
+    </details>
+
+    <footer>
+      Made by Burhan Khan · <a href="https://www.linkedin.com/in/burhan-khan-b4458737b/" target="_blank" rel="noopener">LinkedIn</a>
+      · <a href="https://github.com/mburhankhan101-glitch/smog_locator" target="_blank" rel="noopener">Code and method</a><br>
+      Data: Copernicus Sentinel-2 (ESA), NASA FIRMS VIIRS, ESA WorldCover 2021, geoBoundaries.
+    </footer>
+  </aside>
+
+  <div id="mapwrap">
+    <div id="banner">This analysis is yet to be verified in the field<small id="banner-zoom"></small></div>
+    <div id="map"></div>
+  </div>
+</div>
+
+<script>
+const CELL_STEPS = [[0, "#fee391"], [2, "#fec44f"], [5, "#fe9929"], [10, "#d95f0e"], [20, "#993404"]];
+const FIELD_STEPS = [[0, "#fdd049", "October"], [32, "#f08c2a", "1-15 Nov"], [47, "#d7301f", "16-30 Nov"], [62, "#7a1fa2", "December"]];
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const fmt = n => Math.round(n).toLocaleString("en-US");
+const state = { year: 2026, week: 0 };
+let S, data = {};
+
+const dayDate = (year, d) => new Date(Date.UTC(year, 8, 30 + d));
+const weekStart = (year, w) => new Date(Date.UTC(year, 9, 1 + 7 * w));
+const show = (dt, opts = { day: "numeric", month: "short" }) => dt.toLocaleDateString("en-GB", { ...opts, timeZone: "UTC" });
+
+document.getElementById("cell-legend").innerHTML = CELL_STEPS.map(([v, c], i) =>
+  `<span><span class="sw" style="background:${c}"></span>${i < CELL_STEPS.length - 1 ? (v === 0 ? "under " : v + "–") + CELL_STEPS[i + 1][0] : `${v}+`}</span>`).join("") + "<span>ha per km²</span>";
+document.getElementById("field-legend").innerHTML = FIELD_STEPS.map(([, c, l]) =>
+  `<span><span class="sw" style="background:${c}"></span>${l}</span>`).join("");
+
+const LINKED = /^#[\d.]+\//.test(location.hash);               // read before MapLibre writes its own
+const protocol = new pmtiles.Protocol();
+maplibregl.addProtocol("pmtiles", protocol.tile);
+const map = new maplibregl.Map({
+  container: "map", style: "https://tiles.openfreemap.org/styles/positron",
+  center: [73.95, 31.55], zoom: 8.6, minZoom: 7, maxZoom: 16, hash: true,
+  attributionControl: { compact: true }
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+
+const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); });
+
+map.on("load", async () => {
+  [S, data.tehsils, data.cells2025, data.cells2026, data.fires2025, data.fires2026] = await Promise.all(
+    ["summary.json", "tehsils.geojson", "cells_2025.geojson", "cells_2026.geojson", "fires_2025.geojson", "fires_2026.geojson"].map(getJSON));
+  document.getElementById("updated").textContent =
+    `Latest satellite image ${show(new Date(S.latest_image + "T00:00Z"), { day: "numeric", month: "long", year: "numeric" })} · updated weekly`;
+
+  if (!LINKED) {                                                  // no position in the link: frame the 17 tehsils
+    const xy = data.tehsils.features.flatMap(f => f.geometry.coordinates.flat(f.geometry.type === "Polygon" ? 1 : 2));
+    map.fitBounds([[Math.min(...xy.map(p => p[0])), Math.min(...xy.map(p => p[1]))],
+                   [Math.max(...xy.map(p => p[0])), Math.max(...xy.map(p => p[1]))]], { padding: 20, duration: 0 });
+  }
+  const firstSymbol = map.getStyle().layers.find(l => l.type === "symbol").id;
+  const add = layer => map.addLayer(layer, firstSymbol);
+
+  map.addSource("satellite", { type: "raster", tiles: [ESRI], tileSize: 256, maxzoom: 18,
+    attribution: "Imagery © Esri, Maxar, Earthstar Geographics" });
+  add({ id: "satellite", type: "raster", source: "satellite", layout: { visibility: "none" } });
+
+  for (const year of [2025, 2026]) {
+    map.addSource(`cells-${year}`, { type: "geojson", data: data[`cells${year}`] });
+    add({ id: `cells-${year}`, type: "fill", source: `cells-${year}`,
+          paint: { "fill-opacity": ["interpolate", ["linear"], ["zoom"], 10.5, 0.8, 12.5, 0.18] } });
+  }
+  for (const year of [2025, 2026]) {
+    map.addSource(`fields-${year}`, { type: "vector", url: `pmtiles://fields_${year}.pmtiles`,
+      attribution: "Burn scars: Burhan Khan, from Copernicus Sentinel-2" });
+    add({ id: `fields-${year}`, type: "fill", source: `fields-${year}`, "source-layer": "fields",
+      minzoom: S.field_minzoom, layout: { visibility: "none" },
+      paint: { "fill-color": ["step", ["get", "d"], ...FIELD_STEPS.flatMap(([v, c], i) => i ? [v, c] : [c])],
+               "fill-opacity": 0.9, "fill-outline-color": "#2b0f00" } });
+  }
+  map.addSource("tehsils", { type: "geojson", data: data.tehsils,
+    attribution: "Boundaries: geoBoundaries" });
+  add({ id: "tehsil-hit", type: "fill", source: "tehsils", paint: { "fill-color": "#000", "fill-opacity": 0 } });
+  add({ id: "tehsil-line", type: "line", source: "tehsils",
+        paint: { "line-color": "#37474f", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.8, 13, 2] } });
+  add({ id: "tehsil-selected", type: "line", source: "tehsils", filter: ["==", ["get", "name"], ""],
+        paint: { "line-color": "#b93d0e", "line-width": 3 } });
+  for (const year of [2025, 2026]) {
+    map.addSource(`fires-${year}`, { type: "geojson", data: data[`fires${year}`],
+      attribution: "Fire points: NASA FIRMS" });
+    add({ id: `fires-${year}`, type: "circle", source: `fires-${year}`,
+      paint: { "circle-color": "#1f2937", "circle-stroke-color": "#ffffff",
+               "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0, 11, 1],
+               "circle-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0.55, 11, 1],
+               "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 1.2, 11, 3, 14, 5] } });
+  }
+
+  wireControls();
+  setYear(2026);
+  wireClicks();
+});
+
+function setYear(year) {
+  state.year = year;
+  document.querySelectorAll("#years button").forEach(b => b.setAttribute("aria-pressed", b.dataset.year == year));
+  const slider = document.getElementById("week");
+  slider.max = S.weeks[year] - 1;
+  slider.value = S.weeks[year] - 1;
+  setWeek(S.weeks[year] - 1);
+}
+
+function setWeek(w) {
+  state.week = w;
+  const y = state.year, last = w === S.weeks[y] - 1;
+  const lastImage = new Date(S.images[y].at(-1).day + "T00:00Z").getTime();
+  const end = new Date(last ? lastImage : weekStart(y, w).getTime() + 6 * 864e5);
+  document.getElementById("weeklabel").textContent = `${show(end)} ${y}`;
+  const key = `w${w}`;
+  map.setPaintProperty(`cells-${y}`, "fill-color",
+    ["step", ["get", key], ...CELL_STEPS.flatMap(([v, c], i) => i ? [v, c] : [c])]);
+  map.setFilter(`cells-${y}`, [">", ["get", key], 0]);
+  map.setFilter(`fields-${y}`, ["<=", ["get", "w"], w]);
+  map.setFilter(`fires-${y}`, ["<=", ["get", "w"], w]);
+  const ha = data[`cells${y}`].features.reduce((s, f) => s + f.properties[key], 0);
+  const fp = data[`fires${y}`].features.filter(f => f.properties.w <= w).length;
+  document.getElementById("ha").textContent = fmt(ha);
+  document.getElementById("fp").textContent = fmt(fp);
+  drawChart();
+  applyVisibility();
+}
+
+function applyVisibility() {
+  const on = id => document.getElementById(id).checked;
+  for (const year of [2025, 2026]) {
+    const mine = year === state.year;
+    map.setLayoutProperty(`cells-${year}`, "visibility", mine && on("l-cells") ? "visible" : "none");
+    map.setLayoutProperty(`fields-${year}`, "visibility", mine && on("l-fields") ? "visible" : "none");
+    map.setLayoutProperty(`fires-${year}`, "visibility", mine && on("l-fires") ? "visible" : "none");
+  }
+  map.setLayoutProperty("tehsil-line", "visibility", on("l-tehsils") ? "visible" : "none");
+  updateBanner();
+}
+
+function updateBanner() {
+  const fieldsOn = document.getElementById("l-fields").checked;
+  document.getElementById("banner").style.display = fieldsOn ? "block" : "none";
+  document.getElementById("banner-zoom").textContent =
+    fieldsOn && map.getZoom() < S.field_minzoom ? "Zoom in closer to see the burned areas" : "";
+}
+
+function drawChart() {
+  const y = state.year, weeks = S.totals.weekly[String(y)], W = 320, H = 96, pad = 14;
+  const max = Math.max(...S.totals.weekly["2025"].map(r => r.burned_ha), ...S.totals.weekly["2026"].map(r => r.burned_ha));
+  const bw = (W - 4) / weeks.length;
+  const bars = weeks.map((r, i) => {
+    const h = (r.burned_ha / max) * (H - pad - 4);
+    const fill = i <= state.week ? "#d95f0e" : "#e5e9ec";
+    return `<rect x="${2 + i * bw + 1}" y="${H - pad - h}" width="${bw - 2}" height="${h}" fill="${fill}" rx="1">
+      <title>Week of ${show(weekStart(y, i))}: ${fmt(r.burned_ha)} ha burned, ${fmt(r.fire_points)} fire points</title></rect>`;
+  }).join("");
+  const ticks = weeks.map((r, i) => i % 2 ? "" :
+    `<text x="${2 + i * bw + bw / 2}" y="${H - 2}" font-size="9" text-anchor="middle" fill="#5b6670">${show(weekStart(y, i))}</text>`).join("");
+  document.getElementById("chart").innerHTML =
+    `<div class="sub">Hectares burned each week (first clear image showing the scar)</div>
+     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hectares burned per week">${bars}${ticks}</svg>`;
+}
+
+function wireControls() {
+  document.querySelectorAll("#years button").forEach(b => b.onclick = () => setYear(+b.dataset.year));
+  document.getElementById("week").oninput = e => setWeek(+e.target.value);
+  ["l-cells", "l-fires", "l-tehsils"].forEach(id => document.getElementById(id).onchange = applyVisibility);
+  document.getElementById("l-fields").onchange = e => {
+    if (e.target.checked && map.getZoom() < S.field_minzoom) map.easeTo({ zoom: S.field_minzoom + 0.5 });
+    applyVisibility();
+  };
+  document.querySelectorAll("#basemaps button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#basemaps button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    map.setLayoutProperty("satellite", "visibility", b.dataset.base === "satellite" ? "visible" : "none");
+  });
+  map.on("zoomend", updateBanner);
+}
+
+function wireClicks() {
+  const y = () => state.year;
+  const FIRE = ["No VIIRS fire point matched this area", "A VIIRS fire point matched this area", "Outside the fire-point record"];
+  map.on("click", e => {
+    const hit = ids => map.queryRenderedFeatures(e.point, { layers: ids.filter(id => map.getLayer(id)) })[0];
+    let f, html;
+    if ((f = hit([`fires-${y()}`]))) {
+      const p = f.properties;
+      html = `<b>VIIRS fire point</b><br>${show(dayDate(y(), p.d), { day: "numeric", month: "long", year: "numeric" })}, ${p.utc} UTC<br>
+              Satellite ${p.sat} · fire power ${p.frp} MW`;
+    } else if ((f = hit([`fields-${y()}`]))) {
+      const p = f.properties;
+      html = `<b>Area first seen burned</b><br>in the Sentinel-2 image of ${show(dayDate(y(), p.d), { day: "numeric", month: "long", year: "numeric" })}<br>
+              ${p.ha} ha · ${S.tehsil_names[p.t]}<br>${FIRE[p.f]}<br><i>Not yet checked on the ground</i>`;
+    } else if ((f = hit([`cells-${y()}`]))) {
+      html = `<b>${f.properties[`w${state.week}`].toFixed(1)} ha</b> of farmland burned in this 1 km square<br>
+              from 1 October to ${document.getElementById("weeklabel").textContent}`;
+    }
+    const t = hit(["tehsil-hit"]);
+    if (t) selectTehsil(t.properties);
+    if (html) new maplibregl.Popup({ maxWidth: "280px" }).setLngLat(e.lngLat).setHTML(html).addTo(map);
+  });
+  for (const id of ["cells-2025", "cells-2026", "fields-2025", "fields-2026", "fires-2025", "fires-2026"]) {
+    map.on("mouseenter", id, () => map.getCanvas().style.cursor = "pointer");
+    map.on("mouseleave", id, () => map.getCanvas().style.cursor = "");
+  }
+}
+
+function selectTehsil(p) {
+  map.setFilter("tehsil-selected", ["==", ["get", "name"], p.name]);
+  const pct = v => (v * 100).toFixed(1) + "%";
+  const miss = v => v === null || v === undefined || v === "null" ? "–" : Math.round(v * 100) + "%";
+  const upTo = show(new Date(S.latest_image + "T00:00Z"));
+  document.getElementById("tehsil-title").textContent = `${p.name} tehsil, ${p.district}`;
+  document.getElementById("tehsil-table").innerHTML = `
+    <tr><td>Farmland</td><td>${fmt(p.farmland_ha)} ha</td></tr>
+    <tr><td>Burned in 2026, to ${upTo}</td><td>${fmt(p.burned_2026)} ha (${pct(p.share_2026)})</td></tr>
+    <tr><td>Burned in 2025, to the same date</td><td>${fmt(p.burned_2025_same_date)} ha</td></tr>
+    <tr><td>Burned in the whole 2025 season</td><td>${fmt(p.burned_2025_season)} ha</td></tr>
+    <tr><td>VIIRS fire points in 2026</td><td>${fmt(p.fires_2026)}</td></tr>
+    <tr><td>Burned farmland no fire point saw, 2026</td><td>${miss(p.missed_2026)}</td></tr>
+    ${p.inside < 0.999 ? `<tr><td colspan="2"><i>${Math.round(p.inside * 100)}% of this tehsil is inside the satellite area; numbers cover that part.</i></td></tr>` : ""}`;
+  document.getElementById("tehsil-box").style.display = "block";
+}
+</script>
+</body>
+</html>
