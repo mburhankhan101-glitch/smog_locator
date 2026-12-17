@@ -2,12 +2,13 @@
 The data for the webGIS portal (runs/districts/portal/): web files a MapLibre page reads straight from
 GitHub Pages, with no server. Run it after burn_map.py in the weekly routine, with SMOG_AREA=districts:
 
-    python portal_data.py
+    python portal_data.py                  # add --skip-fields to keep the field tiles (the slow part) as they are
 
 Writes, in EPSG:4326 (the browser reprojects to Web Mercator itself):
 
     fields_2025.pmtiles, fields_2026.pmtiles   burn scars as polygons, vector tiles for zoom 12-13 only
     cells_2025.geojson,  cells_2026.geojson    farmland burned per 1 km cell, cumulative per week
+    diff.geojson                               both seasons per 1 km cell to the same dates, for the difference view
     fires_2025.geojson,  fires_2026.geojson    VIIRS fire points (persistent hot spots left out)
     tehsils.geojson                            reported tehsils with their season numbers
     summary.json                               totals and weekly series, for the side panel
@@ -97,6 +98,52 @@ def pmtiles(src, dst):
                     src, dst], check=True)
 
 
+def cell_ring(c, tr, ncols):
+    """The corners of 1 km cell number c, in longitude and latitude."""
+    size = burn_map.CELL_PX * burn_data.RES
+    r, k = divmod(int(c), ncols)
+    x0, y0 = tr.c + k * size, tr.f - r * size
+    ring = [WGS84(x, yy) for x, yy in ((x0, y0), (x0 + size, y0), (x0 + size, y0 - size), (x0, y0 - size), (x0, y0))]
+    return {"type": "Polygon", "coordinates": [[[round(a, 5), round(b, 5)] for a, b in ring]]}
+
+
+def diff_features(ys, keep, cutoffs):
+    """Both seasons per 1 km cell, cut at the same calendar dates (month-day, the end of each 2026 week):
+    a<w>/b<w> burned farmland in 2025/2026 (ha), p<w>/q<w> VIIRS fire points in 2025/2026, from 1 October
+    to cutoffs[w]. A scar counts from the first image showing it, as everywhere else."""
+    tr, (rows, cols) = burn_data.grid()
+    ncols = cols // burn_map.CELL_PX
+    ncells = rows // burn_map.CELL_PX * ncols
+    per_year = {}
+    for year, y in ys.items():
+        md = [d[5:] for d in y["days"]]
+        b = y["burned_on"]
+        rr, cc = np.nonzero((b >= 0) & keep)
+        cell = (rr // burn_map.CELL_PX) * ncols + cc // burn_map.CELL_PX
+        pixels = np.zeros((ncells, len(md)), dtype=np.int64)
+        np.add.at(pixels, (cell, b[rr, cc]), 1)
+        cum = np.concatenate([np.zeros((ncells, 1), dtype=np.int64), np.cumsum(pixels, axis=1)], axis=1)
+        last = [1 + max([k for k, d in enumerate(md) if d <= c], default=-1) for c in cutoffs]
+        ha = cum[:, last] * burns.HA
+        f = y["fires"]
+        f = f[f.district >= 0]
+        fcell = (f.row.to_numpy() // burn_map.CELL_PX) * ncols + f.col.to_numpy() // burn_map.CELL_PX
+        fmd = f.day.str[5:].to_numpy()
+        fires = np.stack([np.bincount(fcell[fmd <= c], minlength=ncells) for c in cutoffs], axis=1)
+        per_year[year] = (ha, fires)
+    (ha25, f25), (ha26, f26) = per_year[2025], per_year[2026]
+    out = []
+    for c in np.nonzero((ha25[:, -1] + ha26[:, -1] + f25[:, -1] + f26[:, -1]) > 0)[0]:
+        props = {"id": int(c)}
+        for w in range(len(cutoffs)):
+            props.update({f"a{w}": round(float(ha25[c, w]), 2), f"b{w}": round(float(ha26[c, w]), 2),
+                          f"p{w}": int(f25[c, w]), f"q{w}": int(f26[c, w])})
+        out.append({"type": "Feature", "properties": props, "geometry": cell_ring(c, tr, ncols)})
+    totals = {"ha_2025": ha25.sum(axis=0).round(1).tolist(), "ha_2026": ha26.sum(axis=0).round(1).tolist(),
+              "fires_2025": f25.sum(axis=0).tolist(), "fires_2026": f26.sum(axis=0).tolist()}
+    return out, totals
+
+
 def cell_features(y, crop, weeks, year):
     """1 km cells with any burned farmland, with the cumulative hectares to the end of each week: w0, w1, ..."""
     tr, (rows, cols) = burn_data.grid()
@@ -107,17 +154,11 @@ def cell_features(y, crop, weeks, year):
     week = np.array([burn_map.week_of(d, year) for d in y["days"]])[b[rr, cc]]
     pixels = np.zeros((rows // burn_map.CELL_PX * ncols, weeks), dtype=np.int64)
     np.add.at(pixels, (cell, week), 1)              # pixels counted exactly (burn_map.py rounds to 0.1 ha)
-    size = burn_map.CELL_PX * burn_data.RES
     out = []
     for c in np.nonzero(pixels.sum(axis=1))[0]:
-        ha = pixels[c] * burns.HA
-        r, k = divmod(int(c), ncols)
-        x0, y0 = tr.c + k * size, tr.f - r * size
-        ring = [WGS84(x, yy) for x, yy in ((x0, y0), (x0 + size, y0), (x0 + size, y0 - size), (x0, y0 - size), (x0, y0))]
-        cum = np.cumsum(ha)
+        cum = np.cumsum(pixels[c] * burns.HA)
         props = {"id": int(c), **{f"w{w}": round(float(cum[w]), 2) for w in range(weeks)}}
-        out.append({"type": "Feature", "properties": props,
-                    "geometry": {"type": "Polygon", "coordinates": [[[round(a, 5), round(b, 5)] for a, b in ring]]}})
+        out.append({"type": "Feature", "properties": props, "geometry": cell_ring(c, tr, ncols)})
     return out
 
 
@@ -184,10 +225,11 @@ def main():
 
     sizes = {}
     for year, y in ys.items():
-        src, n, ha = fields(y, tehsil, mask & crop, year, tmp)
-        pmtiles(src, os.path.join(OUT, f"fields_{year}.pmtiles"))
-        sizes[f"fields_{year}.pmtiles"] = os.path.getsize(os.path.join(OUT, f"fields_{year}.pmtiles"))
-        print(f"{year}: {n:,} field polygons, {ha:,.0f} ha", flush=True)
+        if "--skip-fields" not in sys.argv:          # the slow part; skip it when only the rest changed
+            src, n, ha = fields(y, tehsil, mask & crop, year, tmp)
+            pmtiles(src, os.path.join(OUT, f"fields_{year}.pmtiles"))
+            sizes[f"fields_{year}.pmtiles"] = os.path.getsize(os.path.join(OUT, f"fields_{year}.pmtiles"))
+            print(f"{year}: {n:,} field polygons, {ha:,.0f} ha", flush=True)
         cells = cell_features(y, crop & mask, weeks[year], year)
         sizes[f"cells_{year}.geojson"] = write_json(f"cells_{year}.geojson",
                                                     {"type": "FeatureCollection", "features": cells})
@@ -197,11 +239,20 @@ def main():
         print(f"{year}: {len(fp):,} fire points", flush=True)
     shutil.rmtree(tmp)
 
+    ends = [Date(2026, 10, 1) + timedelta(days=7 * w + 6) for w in range(weeks[2026])]
+    cutoffs = [str(d)[5:] for d in ends[:-1]] + [latest[5:]]          # the last week ends at the latest image
+    diff, diff_totals = diff_features(ys, mask & crop, cutoffs)
+    sizes["diff.geojson"] = write_json("diff.geojson", {"type": "FeatureCollection", "features": diff})
+    print(f"difference: {len(diff):,} cells; to {cutoffs[-1]}: 2025 {diff_totals['ha_2025'][-1]:,.0f} ha, "
+          f"{diff_totals['fires_2025'][-1]:,} fire points; 2026 {diff_totals['ha_2026'][-1]:,.0f} ha, "
+          f"{diff_totals['fires_2026'][-1]:,} fire points", flush=True)
+
     sizes["tehsils.geojson"] = write_json("tehsils.geojson",
                                           {"type": "FeatureCollection", "features": tehsil_features(table, names)})
     summary = {
         "updated": str(Date.today()), "latest_image": latest, "weeks": {str(k): v for k, v in weeks.items()},
         "field_minzoom": FIELD_ZOOMS[0], "totals": totals, "tehsil_names": names,
+        "diff": {"cutoffs": cutoffs, **diff_totals},
         "images": {str(year): [{"day": r["day"], "clear": round(r["valid_share"], 3)}
                                for r in y["table"].to_dict("records")] for year, y in ys.items()},
     }

@@ -24,6 +24,8 @@
   .seg button { border: 0; background: var(--bg); padding: 6px 14px; font: inherit; cursor: pointer; color: var(--ink); }
   .seg button + button { border-left: 1px solid var(--line); }
   .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .seg button:disabled { opacity: .5; cursor: default; }
+  input:disabled + span, label.layer:has(input:disabled) { color: var(--muted); }
   input[type=range] { width: 100%; accent-color: var(--accent); }
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
@@ -65,32 +67,35 @@
 
     <h2>Season</h2>
     <div class="seg" id="years">
-      <button data-year="2026" aria-pressed="true">2026</button><button data-year="2025" aria-pressed="false">2025</button>
+      <button data-year="2025" aria-pressed="false">2025</button><button data-year="2026" aria-pressed="true">2026</button><button data-year="diff" aria-pressed="false">Difference</button>
+    </div>
+    <div class="seg" id="metric" style="display:none; margin-top:8px; width:fit-content">
+      <button data-metric="ha" aria-pressed="true">Burned farmland</button><button data-metric="fires" aria-pressed="false">Fire points</button>
     </div>
     <div style="margin-top:12px">
       <div class="row"><span>Burned up to</span><b id="weeklabel">–</b></div>
       <input type="range" id="week" min="0" max="0" value="0" aria-label="Week of the season">
     </div>
     <div class="stats">
-      <div class="stat"><b id="ha">–</b><span>hectares of farmland burned</span></div>
-      <div class="stat"><b id="fp">–</b><span>VIIRS fire points</span></div>
+      <div class="stat"><b id="ha">–</b><span id="ha-label">hectares of farmland burned</span></div>
+      <div class="stat"><b id="fp">–</b><span id="fp-label">VIIRS fire points</span></div>
     </div>
     <div id="chart" style="margin-top:12px"></div>
 
     <h2>Layers</h2>
-    <label class="layer"><input type="checkbox" id="l-cells" checked> Burned farmland per 1 km square</label>
+    <label class="layer"><input type="checkbox" id="l-cells" checked> <span id="cells-name">Burned farmland per 1 km square</span></label>
     <div class="legend" id="cell-legend"></div>
     <label class="layer"><input type="checkbox" id="l-fires" checked> VIIRS fire points</label>
     <div class="legend"><span><span class="dot"></span>one satellite fire alert</span></div>
     <label class="layer"><input type="checkbox" id="l-tehsils" checked> Tehsil boundaries</label>
     <div class="hint">Click a tehsil for its numbers.</div>
     <label class="layer"><input type="checkbox" id="l-fields"> Burned areas (field level)</label>
-    <div class="hint">Not yet checked on the ground. Shows when zoomed in.</div>
+    <div class="hint" id="fields-hint">Not yet checked on the ground. Shows when zoomed in.</div>
     <div class="legend" id="field-legend"></div>
 
     <h2>Basemap</h2>
     <div class="seg" id="basemaps">
-      <button data-base="streets" aria-pressed="true">Streets</button><button data-base="satellite" aria-pressed="false">Satellite</button>
+      <button data-base="streets" aria-pressed="true">Streets</button><button data-base="satellite" aria-pressed="false">Satellite</button><button data-base="hybrid" aria-pressed="false">Hybrid</button>
     </div>
 
     <div id="tehsil-box" style="display:none">
@@ -110,6 +115,9 @@
         are hot all season (brick kilns, factories) are left out.</p>
       <p><b>1 km squares</b> add up the burned farmland in each square kilometre. They are the main public
         view: each covers many fields and says nothing about any one farm.</p>
+      <p><b>Difference</b> compares the two seasons on the same calendar dates: from 1 October to the end of
+        the chosen week in both years. Red squares burned more (or had more fire points) in 2026, blue ones
+        less. Squares that changed by under 0.5 ha are left blank.</p>
       <p><b>Field level.</b> Areas of touching pixels first seen burned in the same image. An area is not
         a field: one field burned on two dates shows as two areas, and two neighbouring fields burned on the
         same date as one. None of them has been checked on the ground yet.</p>
@@ -134,17 +142,31 @@
 const MIN_HA = 0.5;                                              // squares with less are left blank (a few pixels)
 const CELL_STEPS = [[0, "#fee391"], [2, "#fec44f"], [5, "#fe9929"], [10, "#d95f0e"], [20, "#993404"]];
 const FIELD_STEPS = [[0, "#fdd049", "October"], [32, "#f08c2a", "1-15 Nov"], [47, "#d7301f", "16-30 Nov"], [62, "#7a1fa2", "December"]];
-const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const DIFF_STEPS = {
+  ha: [[null, "#2166ac", "10+ less"], [-10, "#4393c3", "5–10 less"], [-5, "#92c5de", "2–5 less"], [-2, "#d1e5f0", "0.5–2 less"],
+       [0, "#fddbc7", "0.5–2 more"], [2, "#f4a582", "2–5 more"], [5, "#d6604d", "5–10 more"], [10, "#b2182b", "10+ more"]],
+  fires: [[null, "#2166ac", "5+ fewer"], [-4, "#4393c3", "3–4 fewer"], [-2, "#92c5de", "2 fewer"], [-1, "#d1e5f0", "1 fewer"],
+          [1, "#fddbc7", "1 more"], [2, "#f4a582", "2 more"], [3, "#d6604d", "3–4 more"], [5, "#b2182b", "5+ more"]]
+};
+const DIFF_MIN = { ha: 0.5, fires: 1 };
+const ESRI_BASE = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+const ESRI = ESRI_BASE + "World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const fmt = n => Math.round(n).toLocaleString("en-US");
-const state = { year: 2026, week: 0 };
+const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+const pctChange = (a, b) => a > 0 ? ` (${(b - a) / a > 0 ? "+" : "−"}${Math.abs(Math.round((b - a) / a * 100))}%)` : "";
+const state = { year: 2026, week: 0, metric: "ha" };
+let baseSymbols = [];
 let S, data = {};
 
 const dayDate = (year, d) => new Date(Date.UTC(year, 8, 30 + d));
 const weekStart = (year, w) => new Date(Date.UTC(year, 9, 1 + 7 * w));
 const show = (dt, opts = { day: "numeric", month: "short" }) => dt.toLocaleDateString("en-GB", { ...opts, timeZone: "UTC" });
 
-document.getElementById("cell-legend").innerHTML = CELL_STEPS.map(([v, c], i) =>
+const CELL_LEGEND = CELL_STEPS.map(([v, c], i) =>
   `<span><span class="sw" style="background:${c}"></span>${i < CELL_STEPS.length - 1 ? (v === 0 ? MIN_HA + "–" : v + "–") + CELL_STEPS[i + 1][0] : `${v}+`}</span>`).join("") + "<span>ha per km²</span>";
+const diffLegend = m => DIFF_STEPS[m].map(([, c, l]) => `<span><span class="sw" style="background:${c}"></span>${l}</span>`).join("") +
+  `<span>${m === "ha" ? "ha of farmland per km²" : "fire points per km²"}, 2026 against 2025</span>`;
+document.getElementById("cell-legend").innerHTML = CELL_LEGEND;
 document.getElementById("field-legend").innerHTML = FIELD_STEPS.map(([, c, l]) =>
   `<span><span class="sw" style="background:${c}"></span>${l}</span>`).join("");
 
@@ -172,12 +194,16 @@ map.on("load", async () => {
     map.fitBounds([[Math.min(...xy.map(p => p[0])), Math.min(...xy.map(p => p[1]))],
                    [Math.max(...xy.map(p => p[0])), Math.max(...xy.map(p => p[1]))]], { padding: 20, duration: 0 });
   }
-  const firstSymbol = map.getStyle().layers.find(l => l.type === "symbol").id;
+  baseSymbols = map.getStyle().layers.filter(l => l.type === "symbol").map(l => l.id);
+  const firstSymbol = baseSymbols[0];
   const add = layer => map.addLayer(layer, firstSymbol);
 
   map.addSource("satellite", { type: "raster", tiles: [ESRI], tileSize: 256, maxzoom: 18,
     attribution: "Imagery © Esri, Maxar, Earthstar Geographics" });
   add({ id: "satellite", type: "raster", source: "satellite", layout: { visibility: "none" } });
+  map.addSource("esri-roads", { type: "raster", tiles: [ESRI_BASE + "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"],
+    tileSize: 256, maxzoom: 18, attribution: "Roads and labels © Esri" });
+  add({ id: "esri-roads", type: "raster", source: "esri-roads", layout: { visibility: "none" } });
 
   for (const year of [2025, 2026]) {
     map.addSource(`cells-${year}`, { type: "geojson", data: data[`cells${year}`] });
@@ -209,22 +235,72 @@ map.on("load", async () => {
                "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 1.2, 11, 3, 14, 5] } });
   }
 
+  map.addSource("esri-labels", { type: "raster", tileSize: 256, maxzoom: 18,
+    tiles: [ESRI_BASE + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"] });
+  map.addLayer({ id: "esri-labels", type: "raster", source: "esri-labels", layout: { visibility: "none" } });   // on top
+
+  document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");   // folded, behind (i)
   wireControls();
   setYear(2026);
   wireClicks();
 });
 
-function setYear(year) {
-  state.year = year;
+async function loadDiff() {
+  if (map.getSource("diff")) return;
+  data.diff = await getJSON("diff.geojson");
+  map.addSource("diff", { type: "geojson", data: data.diff });
+  map.addLayer({ id: "diff", type: "fill", source: "diff", layout: { visibility: "none" },
+    paint: { "fill-opacity": ["interpolate", ["linear"], ["zoom"], 10.5, 0.85, 13, 0.35] } }, "tehsil-hit");
+  map.on("mouseenter", "diff", () => map.getCanvas().style.cursor = "pointer");
+  map.on("mouseleave", "diff", () => map.getCanvas().style.cursor = "");
+}
+
+async function setYear(year) {
+  const diff = year === "diff";
+  if (diff) {
+    document.getElementById("years").style.opacity = 0.6;
+    await loadDiff();
+    document.getElementById("years").style.opacity = 1;
+  }
+  state.year = diff ? "diff" : +year;
   document.querySelectorAll("#years button").forEach(b => b.setAttribute("aria-pressed", b.dataset.year == year));
-  const slider = document.getElementById("week");
-  slider.max = S.weeks[year] - 1;
-  slider.value = S.weeks[year] - 1;
-  setWeek(S.weeks[year] - 1);
+  document.getElementById("metric").style.display = diff ? "flex" : "none";
+  for (const id of ["l-fires", "l-fields"]) document.getElementById(id).disabled = diff;
+  document.getElementById("cells-name").textContent = diff ? "Change per 1 km square, 2026 against 2025" : "Burned farmland per 1 km square";
+  document.getElementById("fields-hint").textContent = diff ? "Fire points and burned areas show for one season at a time."
+                                                            : "Not yet checked on the ground. Shows when zoomed in.";
+  const n = S.weeks[diff ? "2026" : year], slider = document.getElementById("week");
+  slider.max = n - 1;
+  slider.value = n - 1;
+  setWeek(n - 1);
+}
+
+function setDiffWeek(w) {
+  const d = S.diff, m = state.metric;
+  document.getElementById("weeklabel").textContent = `${show(new Date(`2026-${d.cutoffs[w]}T00:00Z`))}, both years`;
+  const value = m === "ha" ? ["-", ["get", `b${w}`], ["get", `a${w}`]] : ["-", ["get", `q${w}`], ["get", `p${w}`]];
+  map.setPaintProperty("diff", "fill-color", ["step", value, ...DIFF_STEPS[m].flatMap(([v, c], i) => i ? [v, c] : [c])]);
+  map.setFilter("diff", [">=", ["abs", value], DIFF_MIN[m]]);
+  document.getElementById("ha").textContent = signed(d.ha_2026[w] - d.ha_2025[w]) + " ha";
+  document.getElementById("ha-label").textContent =
+    `farmland burned: ${fmt(d.ha_2026[w])} in 2026, ${fmt(d.ha_2025[w])} in 2025${pctChange(d.ha_2025[w], d.ha_2026[w])}`;
+  document.getElementById("fp").textContent = signed(d.fires_2026[w] - d.fires_2025[w]);
+  document.getElementById("fp-label").textContent =
+    `VIIRS fire points: ${fmt(d.fires_2026[w])} in 2026, ${fmt(d.fires_2025[w])} in 2025${pctChange(d.fires_2025[w], d.fires_2026[w])}`;
+  document.getElementById("cell-legend").innerHTML = diffLegend(m);
 }
 
 function setWeek(w) {
   state.week = w;
+  if (state.year === "diff") {
+    setDiffWeek(w);
+    drawChart();
+    applyVisibility();
+    return;
+  }
+  document.getElementById("ha-label").textContent = "hectares of farmland burned";
+  document.getElementById("fp-label").textContent = "VIIRS fire points";
+  document.getElementById("cell-legend").innerHTML = CELL_LEGEND;
   const y = state.year, last = w === S.weeks[y] - 1;
   const lastImage = new Date(S.images[y].at(-1).day + "T00:00Z").getTime();
   const end = new Date(last ? lastImage : weekStart(y, w).getTime() + 6 * 864e5);
@@ -245,6 +321,7 @@ function setWeek(w) {
 
 function applyVisibility() {
   const on = id => document.getElementById(id).checked;
+  if (map.getLayer("diff")) map.setLayoutProperty("diff", "visibility", state.year === "diff" && on("l-cells") ? "visible" : "none");
   for (const year of [2025, 2026]) {
     const mine = year === state.year;
     map.setLayoutProperty(`cells-${year}`, "visibility", mine && on("l-cells") ? "visible" : "none");
@@ -256,13 +333,14 @@ function applyVisibility() {
 }
 
 function updateBanner() {
-  const fieldsOn = document.getElementById("l-fields").checked;
+  const fieldsOn = document.getElementById("l-fields").checked && state.year !== "diff";
   document.getElementById("banner").style.display = fieldsOn ? "block" : "none";
   document.getElementById("banner-zoom").textContent =
     fieldsOn && map.getZoom() < S.field_minzoom ? "Zoom in closer to see the burned areas" : "";
 }
 
 function drawChart() {
+  if (state.year === "diff") return drawPairChart();
   const y = state.year, weeks = S.totals.weekly[String(y)], W = 320, H = 96, pad = 14;
   const max = Math.max(...S.totals.weekly["2025"].map(r => r.burned_ha), ...S.totals.weekly["2026"].map(r => r.burned_ha));
   const bw = (W - 4) / weeks.length;
@@ -279,18 +357,48 @@ function drawChart() {
      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hectares burned per week">${bars}${ticks}</svg>`;
 }
 
+function drawPairChart() {
+  const a = S.totals.weekly["2025"], b = S.totals.weekly["2026"], n = S.weeks["2026"], W = 320, H = 96, pad = 14;
+  const max = Math.max(...a.slice(0, n).map(r => r.burned_ha), ...b.map(r => r.burned_ha));
+  const bw = (W - 4) / n, h = v => (v / max) * (H - pad - 4);
+  let bars = "";
+  for (let i = 0; i < n; i++) {
+    const x = 2 + i * bw, on = i <= state.week;
+    bars += `<rect x="${x + 1}" y="${H - pad - h(a[i].burned_ha)}" width="${bw / 2 - 1}" height="${h(a[i].burned_ha)}" fill="${on ? "#4393c3" : "#e5e9ec"}" rx="1">
+      <title>Week of ${show(weekStart(2025, i))} 2025: ${fmt(a[i].burned_ha)} ha</title></rect>
+      <rect x="${x + bw / 2}" y="${H - pad - h(b[i].burned_ha)}" width="${bw / 2 - 1}" height="${h(b[i].burned_ha)}" fill="${on ? "#d6604d" : "#e5e9ec"}" rx="1">
+      <title>Week of ${show(weekStart(2026, i))} 2026: ${fmt(b[i].burned_ha)} ha</title></rect>`;
+  }
+  const ticks = b.map((r, i) => i % 2 ? "" :
+    `<text x="${2 + i * bw + bw / 2}" y="${H - 2}" font-size="9" text-anchor="middle" fill="#5b6670">${show(weekStart(2026, i))}</text>`).join("");
+  document.getElementById("chart").innerHTML =
+    `<div class="sub">Hectares burned each week: <span style="color:#4393c3">■</span> 2025 <span style="color:#d6604d">■</span> 2026</div>
+     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hectares burned per week, 2025 and 2026">${bars}${ticks}</svg>`;
+}
+
+function setBase(base) {
+  document.querySelectorAll("#basemaps button").forEach(x => x.setAttribute("aria-pressed", x.dataset.base === base));
+  const vis = on => on ? "visible" : "none";
+  map.setLayoutProperty("satellite", "visibility", vis(base !== "streets"));
+  map.setLayoutProperty("esri-roads", "visibility", vis(base === "hybrid"));
+  map.setLayoutProperty("esri-labels", "visibility", vis(base === "hybrid"));
+  for (const id of baseSymbols) map.setLayoutProperty(id, "visibility", vis(base === "streets"));
+}
+
 function wireControls() {
-  document.querySelectorAll("#years button").forEach(b => b.onclick = () => setYear(+b.dataset.year));
+  document.querySelectorAll("#years button").forEach(b => b.onclick = () => setYear(b.dataset.year === "diff" ? "diff" : +b.dataset.year));
+  document.querySelectorAll("#metric button").forEach(b => b.onclick = () => {
+    state.metric = b.dataset.metric;
+    document.querySelectorAll("#metric button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    setWeek(state.week);
+  });
   document.getElementById("week").oninput = e => setWeek(+e.target.value);
   ["l-cells", "l-fires", "l-tehsils"].forEach(id => document.getElementById(id).onchange = applyVisibility);
   document.getElementById("l-fields").onchange = e => {
     if (e.target.checked && map.getZoom() < S.field_minzoom) map.easeTo({ zoom: S.field_minzoom + 0.5 });
     applyVisibility();
   };
-  document.querySelectorAll("#basemaps button").forEach(b => b.onclick = () => {
-    document.querySelectorAll("#basemaps button").forEach(x => x.setAttribute("aria-pressed", x === b));
-    map.setLayoutProperty("satellite", "visibility", b.dataset.base === "satellite" ? "visible" : "none");
-  });
+  document.querySelectorAll("#basemaps button").forEach(b => b.onclick = () => setBase(b.dataset.base));
   map.on("zoomend", updateBanner);
 }
 
@@ -300,7 +408,15 @@ function wireClicks() {
   map.on("click", e => {
     const hit = ids => map.queryRenderedFeatures(e.point, { layers: ids.filter(id => map.getLayer(id)) })[0];
     let f, html;
-    if ((f = hit([`fires-${y()}`]))) {
+    if (state.year === "diff") {
+      if ((f = hit(["diff"]))) {
+        const p = f.properties, w = state.week;
+        html = `<b>1 km square, 1 October to ${document.getElementById("weeklabel").textContent.replace(", both years", "")}</b>
+          <table><tr><td></td><td>2025</td><td>2026</td></tr>
+          <tr><td>Farmland burned</td><td>${p[`a${w}`].toFixed(1)} ha</td><td>${p[`b${w}`].toFixed(1)} ha</td></tr>
+          <tr><td>VIIRS fire points</td><td>${p[`p${w}`]}</td><td>${p[`q${w}`]}</td></tr></table>`;
+      }
+    } else if ((f = hit([`fires-${y()}`]))) {
       const p = f.properties;
       html = `<b>VIIRS fire point</b><br>${show(dayDate(y(), p.d), { day: "numeric", month: "long", year: "numeric" })}, ${p.utc} UTC<br>
               Satellite ${p.sat} · fire power ${p.frp} MW`;

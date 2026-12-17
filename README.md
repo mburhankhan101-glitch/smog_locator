@@ -449,9 +449,12 @@ fire points undercount. The page is a single file with its data inside
 ## The map portal
 
 [**Open the portal**](https://mburhankhan101-glitch.github.io/smog_locator/) (the short link opens it).
-An interactive map of the same burn scars: switch between 2026 and 2025, move a slider week by week,
-turn layers on and off, click a square, a burned area, a fire point or a tehsil for its numbers, and
-look at it all over streets or satellite imagery.
+An interactive map of the same burn scars: switch between 2025, 2026 and the **difference** between
+them, move a slider week by week, turn layers on and off, click a square, a burned area, a fire point or
+a tehsil for its numbers, and look at it all over streets, satellite imagery or a hybrid of the two.
+The difference view compares both seasons from 1 October to the same calendar date, per 1 km square,
+either for burned farmland or for VIIRS fire points: by 12 December, 2026 had burned 1,174 ha more
+than 2025 (+3%) while VIIRS recorded 1,090 fewer fire points (-13%).
 
 `portal_data.py` writes the files in [runs/districts/portal/](runs/districts/portal/) after each weekly
 run, and the page ([portal.html](portal.html)) reads them straight from GitHub Pages, with no server:
@@ -460,6 +463,7 @@ run, and the page ([portal.html](portal.html)) reads them straight from GitHub P
 |---|---|---|
 | `fields_2025.pmtiles`, `fields_2026.pmtiles` | burned areas as polygons, zoom 12-13 only | PMTiles (vector tiles) |
 | `cells_2025.geojson`, `cells_2026.geojson` | farmland burned per 1 km cell, up to the end of each week | GeoJSON |
+| `diff.geojson` | both seasons per 1 km cell up to the same dates: hectares and fire points | GeoJSON |
 | `fires_2025.geojson`, `fires_2026.geojson` | VIIRS fire points in the 17 tehsils | GeoJSON |
 | `tehsils.geojson`, `summary.json` | tehsil numbers, totals and the weekly series | GeoJSON, JSON |
 
@@ -487,7 +491,8 @@ agreed with my advisor in December 2026:
 - [x] Step 5: the whole of Sheikhupura and Nankana Sahib districts: fire points against burn scars,
   and smoke from Sentinel-5P (weather not analysed)
 - [x] A weekly burn map for the public: 1 km cells and 17 tehsils, and why fire points undercount
-- [x] A webGIS map portal: MapLibre with PMTiles on GitHub Pages, both seasons, week slider, field level
+- [x] A webGIS map portal: MapLibre with PMTiles on GitHub Pages, both seasons and their difference,
+  week slider, field level, streets / satellite / hybrid basemaps
 - [ ] Step 6: a field check in the rice belt; README, poster, v1.0
 
 ## Data and credits
